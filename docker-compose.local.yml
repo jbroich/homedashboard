@@ -2,3 +2,25 @@ services:
   postgres:
     ports:
       - "127.0.0.1:5432:5432"
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - pg_isready -h 127.0.0.1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  backend:
+    image: homedashboard-backend:local
+    build: ./backend
+    environment:
+      SPRING_SQL_INIT_DATA_LOCATIONS: file:/app/dev-seed.sql
+    volumes:
+      - ./dev/seed.sql:/app/dev-seed.sql:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  frontend:
+    image: homedashboard-frontend:local
+    build: ./frontend
