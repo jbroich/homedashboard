@@ -67,6 +67,10 @@ dedicated Compose project and database volume. The development example disables
 MQTT and the frontend uses its `/api/` proxy. Run the same command after changing
 backend or frontend code to rebuild the images.
 
+Compose gives Spring Boot the database password through
+`SPRING_DATASOURCE_PASSWORD`. Set that variable to your local database password
+when running the backend directly from an IDE.
+
 Check the containers with the same Compose options.
 
 ```bash
