@@ -25,7 +25,8 @@ sensors / Zigbee2MQTT -> MQTT -> Spring Boot -> PostgreSQL -> REST API
 ## Repository Layout
 
 - `docker-compose.yml` - Raspberry Pi runtime stack.
-- `.env.example` - template for stack configuration.
+- `docker-compose.local.yml` and `dev/` - local builds, configuration, and sample data.
+- `.env.example` - template for Raspberry Pi stack configuration.
 - `backend/` - Spring Boot application, tests, backend image definition.
 - `frontend/` - Expo application, static web export, frontend image definition.
 - `.github/workflows/build-and-push.yml` - backend and frontend image builds for
@@ -51,6 +52,42 @@ Important runtime variables:
 - `MQTT_CLIENT_ID`
 
 Application defaults keep MQTT disabled unless it is explicitly enabled.
+
+## Local Development
+
+With Docker Engine 25+ and Compose 2.20.2+, start PostgreSQL, Spring Boot, and the
+Expo web build from the repository root with one command.
+
+```bash
+docker compose --env-file dev/.env.example -f docker-compose.yml -f docker-compose.local.yml -p homedashboard-dev up --build --wait
+```
+
+The command builds the application images from the current checkout and uses a
+dedicated Compose project and database volume. The development example disables
+MQTT and the frontend uses its `/api/` proxy. Run the same command after changing
+backend or frontend code to rebuild the images.
+
+Compose gives Spring Boot the database password through
+`SPRING_DATASOURCE_PASSWORD`. Set that variable to your local database password
+when running the backend directly from an IDE.
+
+Check the containers with the same Compose options.
+
+```bash
+docker compose --env-file dev/.env.example -f docker-compose.yml -f docker-compose.local.yml -p homedashboard-dev ps
+```
+
+Compose waits for a successful chart request through the frontend proxy.
+Once the command succeeds, open `http://localhost:8080`. The first start seeds an
+empty database with two living-room readings. The latest one shows 21.5 °C and
+45% humidity. You can also see it directly at
+`http://localhost:8080/api/measurements/livingroom/latest`.
+
+Stop the containers with `down` to retain local data.
+
+```bash
+docker compose --env-file dev/.env.example -f docker-compose.yml -f docker-compose.local.yml -p homedashboard-dev down
+```
 
 ## API
 
