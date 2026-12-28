@@ -55,11 +55,11 @@ Application defaults keep MQTT disabled unless it is explicitly enabled.
 
 ## Local Development
 
-With Docker and Docker Compose running, start PostgreSQL, Spring Boot, and the
+With Docker Engine 25+ and Compose 2.20.2+, start PostgreSQL, Spring Boot, and the
 Expo web build from the repository root with one command.
 
 ```bash
-docker compose --env-file dev/.env.example -f docker-compose.yml -f docker-compose.local.yml -p homedashboard-dev up --build -d
+docker compose --env-file dev/.env.example -f docker-compose.yml -f docker-compose.local.yml -p homedashboard-dev up --build --wait
 ```
 
 The command builds the application images from the current checkout and uses a
@@ -77,7 +77,8 @@ Check the containers with the same Compose options.
 docker compose --env-file dev/.env.example -f docker-compose.yml -f docker-compose.local.yml -p homedashboard-dev ps
 ```
 
-Open `http://localhost:8080` once the backend is ready. The first start seeds an
+Compose waits for a successful chart request through the frontend proxy.
+Once the command succeeds, open `http://localhost:8080`. The first start seeds an
 empty database with two living-room readings. The latest one shows 21.5 °C and
 45% humidity. You can also see it directly at
 `http://localhost:8080/api/measurements/livingroom/latest`.

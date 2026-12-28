@@ -24,3 +24,11 @@ services:
   frontend:
     image: homedashboard-frontend:local
     build: ./frontend
+    healthcheck:
+      # The chart returns 200 even when the database has no recent readings.
+      test: ["CMD", "wget", "-Y", "off", "-q", "-O", "/dev/null", "http://127.0.0.1/api/measurements/livingroom/chart/day"]
+      start_period: 60s
+      start_interval: 3s
+      interval: 30s
+      timeout: 5s
+      retries: 3
