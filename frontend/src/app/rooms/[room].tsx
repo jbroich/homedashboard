@@ -164,20 +164,12 @@ export default function RoomDetailScreen() {
           </View>
 
           <View className="flex-row gap-3">
-            <View className="flex-1 rounded-card bg-dashboard-soft p-3">
-              <AppText variant="label">Temp</AppText>
-              <AppText variant="metric">
-                {formatMetric(latest?.temperature)}
-                <AppText className="text-xl text-dashboard-muted"> C</AppText>
-              </AppText>
-            </View>
-            <View className="flex-1 rounded-card bg-dashboard-soft p-3">
-              <AppText variant="label">Humidity</AppText>
-              <AppText variant="metric">
-                {formatMetric(latest?.humidity)}
-                <AppText className="text-xl text-dashboard-muted"> %</AppText>
-              </AppText>
-            </View>
+            <Reading label="Temp" value={latest?.temperature} unit="°C" />
+            <Reading label="Rel. humidity" value={latest?.humidity} unit="%" />
+          </View>
+          <View className="flex-row gap-3">
+            <Reading label="Dew point" value={latest?.dewPointC} unit="°C" />
+            <Reading label="Abs. humidity" value={latest?.absoluteHumidityGPerM3} unit="g/m³" />
           </View>
         </Card>
 
@@ -230,6 +222,18 @@ export default function RoomDetailScreen() {
         )}
       </ScrollView>
     </SafeAreaView>
+  );
+}
+
+function Reading({ label, value, unit }: { label: string; value: number | null | undefined; unit: string }) {
+  return (
+    <View className="flex-1 rounded-card bg-dashboard-soft p-3">
+      <AppText variant="label">{label}</AppText>
+      <AppText variant="metric">
+        {formatMetric(value)}
+        <AppText className="text-lg text-dashboard-muted"> {unit}</AppText>
+      </AppText>
+    </View>
   );
 }
 
