@@ -59,6 +59,29 @@ technical partner and mentor.
 - Explain the reasoning and trade-offs behind technical recommendations.
 - Handle routine work independently without asking for approval at every step.
 
+## Agent skills
+
+Use the repository skills in `.agents/skills/`. When a user message starts
+with `/impliment`, `/implement`, `$impliment` or `$implement` as a command,
+read and follow `.agents/skills/implement/SKILL.md` with the remaining text
+as its arguments. Ask for the ticket or spec if missing. A question about a
+command or an example in documentation does not invoke it.
+
+When a skill calls another skill, read its `.agents/skills/<name>/SKILL.md`
+if no skill tool is available. Preserve the collaboration rules above.
+
+### Issue tracker
+
+Use GitHub Issues in `jbroich/homedashboard`. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+See `docs/agents/triage-labels.md` for triage roles and missing labels.
+
+### Domain docs
+
+Use one shared glossary and decision log. See `docs/agents/domain.md`.
+
 ## Repository Rules
 
 - Keep real secrets, tokens, passwords, broker URLs, and production hostnames out
