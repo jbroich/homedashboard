@@ -1,0 +1,5 @@
+interface:
+  display_name: "Impliment"
+  short_description: "Alias for Matt Pocock's implement skill"
+policy:
+  allow_implicit_invocation: false
