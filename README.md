@@ -101,6 +101,25 @@ GET /api/measurements/{room}/chart/{range}?to=2026-04-30T23:59:59%2B02:00
 
 Supported chart ranges are defined in `ChartRange`.
 
+### Derived values in the latest reading
+
+The latest endpoint also returns `absoluteHumidityGPerM3` (g/m³) and
+`dewPointC` (°C). The room view rounds both to one decimal place. The API
+keeps double precision. Neither value is stored or added to chart points.
+
+For air temperature `T` in °C and relative humidity fraction `r = humidity / 100`,
+the Magnus approximation over liquid water gives the following estimates.
+
+- `x = 17.62 × T / (243.12 + T)`
+- Water vapor pressure in hPa is `e = 6.112 × exp(x) × r`.
+- Absolute humidity is `216.7 × e / (273.15 + T)`.
+- Dew point is `243.12 × γ / (17.62 − γ)`, where `γ = ln(r) + x`.
+
+Inputs must be finite and within −45 to 60 °C and 0 to 100% relative
+humidity, inclusive. Missing or invalid inputs yield two nulls. At 0%,
+absolute humidity is zero and dew point is null. At 20 °C and 50%, expect
+about 8.6 g/m³ and a dew point of 9.3 °C.
+
 ## Raspberry Pi
 
 The Raspberry Pi runs PostgreSQL, the backend image, and the frontend image via

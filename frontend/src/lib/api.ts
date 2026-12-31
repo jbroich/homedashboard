@@ -6,6 +6,8 @@ export type Measurement = {
   room: string;
   temperature: number | null;
   humidity: number | null;
+  absoluteHumidityGPerM3: number | null;
+  dewPointC: number | null;
   batteryPercentage: number | null;
   ts: string | null;
 };
