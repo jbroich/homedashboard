@@ -95,6 +95,17 @@ Use one shared glossary and decision log. See `docs/agents/domain.md`.
 - Preserve user changes in the worktree. Do not reset, checkout, or remove user
   work unless explicitly requested.
 
+## Coding Guidelines
+
+- Keep it simple (KISS). Choose the simplest solution that meets the current
+  need. Add abstractions, options, or tools only when something needs them now.
+- Start method names with a verb, for example `loadMeasurements`. Mapping
+  methods may use `from` or `to`, for example `Room.from`.
+- Name variables after what they contain: `measurementsBeforeMigration`, not
+  `before` or `known`.
+- Name branches `<type>/<short-description>` in kebab-case. Use `feature`,
+  `fix`, `chore`, `docs`, or `test` as the type. Do not use tool-generated names.
+
 ## Commands
 
 From the repository root:
@@ -113,7 +124,7 @@ docker compose -f docker-compose.yml -f docker-compose.local.yml up -d postgres
 Refresh the Compose stack on the Raspberry Pi host:
 
 ```bash
-cd /opt/homedashboard
+cd ~/homedashboard
 docker compose pull
 docker compose up -d
 ```
