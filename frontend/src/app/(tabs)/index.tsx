@@ -1,5 +1,6 @@
 import { useRouter } from 'expo-router';
-import { RefreshCw } from 'lucide-react-native';
+import { HomeCard } from '@/components/dashboard/home-card';
+import { Moon, Sun, RefreshCw } from 'lucide-react-native';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { RefreshControl, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -8,7 +9,7 @@ import { RoomCard } from '@/components/dashboard/room-card';
 import { Button } from '@/components/ui/button';
 import { AppText } from '@/components/ui/text';
 import { fetchLatestMeasurement, Measurement } from '@/lib/api';
-import { palette, RoomId, rooms } from '@/lib/theme';
+import { useAppearance, dark, RoomId, rooms } from '@/lib/theme';
 
 type Snapshot = {
   measurement: Measurement | null;
@@ -25,6 +26,16 @@ function createInitialState(): SnapshotState {
 }
 
 export default function OverviewScreen() {
+  const { palette, setMode } = useAppearance();
+  const night = palette === dark;
+  const ThemeIcon = night ? Sun : Moon;
+  const [width, setWidth] = useState(0);
+  const columns = width >= 1010 ? 3 : width >= 660 ? 2 : 1;
+  const tileStyle = {
+    flexGrow: 1,
+    flexBasis:
+      columns === 3 ? ('30%' as const) : columns === 2 ? ('46%' as const) : ('100%' as const),
+  };
   const router = useRouter();
   const [snapshots, setSnapshots] = useState<SnapshotState>(() => createInitialState());
   const [refreshing, setRefreshing] = useState(false);
@@ -113,40 +124,62 @@ export default function OverviewScreen() {
   return (
     <SafeAreaView className="flex-1 bg-dashboard-background" edges={['top', 'left', 'right']}>
       <ScrollView
-        contentContainerClassName="gap-4 px-4 pb-28 pt-4"
+        contentContainerClassName="mx-auto w-full gap-6 px-5 pb-10 pt-8"
+        contentContainerStyle={{ maxWidth: 1192 }}
         refreshControl={
           <RefreshControl refreshing={refreshing} tintColor={palette.primary} onRefresh={refresh} />
         }>
-        <View className="flex-row items-start justify-between gap-3">
+        <View className="flex-row items-center justify-between gap-3">
           <View className="min-w-0 flex-1">
-            <AppText variant="title">Rooms</AppText>
+            <AppText variant="title">Room climate</AppText>
             <AppText variant="caption">
               {lastLoadedAt ? `Updated ${lastLoadedAt.toLocaleTimeString()}` : 'Latest readings'}
             </AppText>
           </View>
           <Button
+            variant="secondary"
+            accessibilityLabel="Switch theme"
+            className="h-11 w-11 px-0"
+            icon={<ThemeIcon size={19} color={palette.primary} />}
+            label=""
+            onPress={() => setMode(night ? 'light' : 'dark')}
+          />
+          <Button
+            disabled={loading}
             accessibilityLabel="Refresh rooms"
             className="h-11 w-11 px-0"
-            icon={<RefreshCw color="#FFFFFF" size={18} />}
+            icon={<RefreshCw color={palette.surface} size={18} />}
             label=""
             onPress={refresh}
           />
         </View>
 
-        {rooms.map((room) => (
-          <RoomCard
-            key={room.id}
-            label={room.label}
-            measurement={snapshots[room.id].measurement}
-            onPress={() =>
-              router.push({
-                pathname: '/rooms/[room]',
-                params: { room: room.id },
-              })
-            }
-            status={snapshots[room.id].status}
-          />
-        ))}
+        <View
+          onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
+          className="flex-row flex-wrap gap-4">
+          <View style={tileStyle}>
+            <HomeCard
+              readings={Object.values(snapshots).flatMap((s) =>
+                s.measurement ? [s.measurement] : [],
+              )}
+            />
+          </View>
+          {rooms.map((room) => (
+            <View key={room.id} style={tileStyle}>
+              <RoomCard
+                room={room.id}
+                measurement={snapshots[room.id].measurement}
+                onPress={() =>
+                  router.push({
+                    pathname: '/rooms/[room]',
+                    params: { room: room.id },
+                  })
+                }
+                status={snapshots[room.id].status}
+              />
+            </View>
+          ))}
+        </View>
 
         {!loading && rooms.every((room) => snapshots[room.id].status === 'empty') ? (
           <View className="rounded-card border border-dashboard-border bg-dashboard-surface p-4">

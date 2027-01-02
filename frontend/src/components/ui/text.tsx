@@ -7,12 +7,12 @@ type AppTextProps = TextProps & {
 };
 
 const variants = {
-  title: 'text-3xl font-bold leading-9 text-dashboard-text',
+  title: 'tracking-tight text-3xl font-bold leading-9 text-dashboard-text',
   subtitle: 'text-xl font-semibold leading-7 text-dashboard-text',
   body: 'text-base leading-6 text-dashboard-text',
   caption: 'text-sm leading-5 text-dashboard-muted',
-  metric: 'text-3xl font-bold leading-9 text-dashboard-text',
-  label: 'text-xs font-semibold uppercase leading-4 text-dashboard-muted',
+  metric: 'tracking-tight text-3xl font-bold leading-9 text-dashboard-text',
+  label: 'tracking-widest text-xs font-semibold uppercase leading-4 text-dashboard-muted',
 };
 
 export function AppText({ className, variant = 'body', ...props }: AppTextProps) {

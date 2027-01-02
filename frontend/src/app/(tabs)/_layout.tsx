@@ -1,22 +1,26 @@
 import { Tabs } from 'expo-router';
 import { LayoutDashboard, SlidersHorizontal } from 'lucide-react-native';
 
-import { palette } from '@/lib/theme';
+import { useAppearance } from '@/lib/theme';
 
 export default function TabsLayout() {
+  const { palette } = useAppearance();
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: palette.primary,
-        tabBarInactiveTintColor: '#7B8794',
+        tabBarInactiveTintColor: palette.muted,
         tabBarStyle: {
           backgroundColor: palette.surface,
           borderTopColor: palette.border,
-          height: 74,
+          height: 76,
+          paddingHorizontal: '16%',
           paddingBottom: 10,
           paddingTop: 8,
         },
+        tabBarActiveBackgroundColor: palette.soft,
+        tabBarItemStyle: { borderRadius: 28, marginHorizontal: 4, overflow: 'hidden' },
         tabBarLabelStyle: {
           fontSize: 12,
           fontWeight: '600',

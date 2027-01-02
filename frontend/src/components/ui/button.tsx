@@ -16,7 +16,7 @@ const buttonVariants = {
 };
 
 const textVariants = {
-  primary: 'text-white',
+  primary: 'text-dashboard-surface',
   secondary: 'text-dashboard-text',
   ghost: 'text-dashboard-primary',
 };
@@ -35,7 +35,8 @@ export function Button({
     <Pressable
       accessibilityRole="button"
       className={cn(
-        'min-h-11 flex-row items-center justify-center gap-2 rounded-card px-4',
+        'min-h-11 flex-row items-center justify-center gap-2 rounded-card',
+        label && 'px-3',
         buttonVariants[variant],
         disabled && 'opacity-40',
         className,

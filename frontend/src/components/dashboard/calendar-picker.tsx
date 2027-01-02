@@ -11,7 +11,7 @@ import {
   isSameDay,
   startOfMonth,
 } from '@/lib/dates';
-import { palette } from '@/lib/theme';
+import { useAppearance } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 
 const weekdays = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
@@ -29,6 +29,7 @@ export function CalendarPicker({
   selectedDate,
   visibleMonth,
 }: CalendarPickerProps) {
+  const { palette } = useAppearance();
   const today = new Date();
   const cells = getCalendarCells(visibleMonth);
   const currentMonth = startOfMonth(today);
@@ -94,7 +95,7 @@ export function CalendarPicker({
                   disabled={disabled}
                   onPress={() => onSelectDate(cell.date as Date)}>
                   <AppText
-                    className={selected ? 'text-white' : 'text-dashboard-text'}
+                    className={selected ? 'text-dashboard-surface' : 'text-dashboard-text'}
                     variant="caption">
                     {cell.date.getDate()}
                   </AppText>
