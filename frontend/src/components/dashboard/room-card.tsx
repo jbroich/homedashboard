@@ -43,7 +43,6 @@ function Trend({ points, metric }: { points: ChartPoint[]; metric: 'temperature'
     .join(' ');
   return (
     <>
-      {' '}
       <Svg width="100%" height={34} viewBox="0 0 120 34" preserveAspectRatio="none">
         <Path d={path + ' L120 34 H0 Z'} fill={color} opacity={0.09} />
         <Path d={path} fill="none" stroke={color} strokeLinejoin="round" strokeWidth={2} />
