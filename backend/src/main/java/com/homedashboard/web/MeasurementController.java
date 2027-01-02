@@ -5,7 +5,7 @@ import com.homedashboard.exception.NoSuchRangeException;
 import com.homedashboard.exception.NoSuchRoomException;
 import com.homedashboard.model.ChartDataResponse;
 import com.homedashboard.model.ChartRange;
-import com.homedashboard.model.Measurement;
+import com.homedashboard.model.LatestMeasurementResponse;
 import com.homedashboard.model.Room;
 import com.homedashboard.service.MeasurementService;
 
@@ -28,7 +28,7 @@ public class MeasurementController {
     }
 
     @GetMapping("/{room}/latest")
-    public ResponseEntity<Measurement> getLatest(@PathVariable String room) {
+    public ResponseEntity<LatestMeasurementResponse> getLatest(@PathVariable String room) {
         Room parsedRoom = Room.from(room)
                 .orElseThrow(
                         () -> new NoSuchRoomException(
@@ -37,6 +37,7 @@ public class MeasurementController {
                                 HttpStatus.BAD_REQUEST));
 
         return measurementService.getLatest(parsedRoom)
+                .map(LatestMeasurementResponse::from)
                 .map(ResponseEntity::ok)
                 .orElseThrow(() -> new MeasurementNotFoundException(
                         "No measurement found for room: " + room,
