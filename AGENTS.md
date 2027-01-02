@@ -105,6 +105,7 @@ Use one shared glossary and decision log. See `docs/agents/domain.md`.
   `before` or `known`.
 - Name branches `<type>/<short-description>` in kebab-case. Use `feature`,
   `fix`, `chore`, `docs`, or `test` as the type. Do not use tool-generated names.
+- Do not link agent sessions in pull requests, commit messages, or comments.
 
 ## Commands
 
