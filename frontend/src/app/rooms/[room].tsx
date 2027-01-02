@@ -132,7 +132,9 @@ export default function RoomDetailScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-dashboard-background" edges={['top', 'left', 'right']}>
-      <ScrollView contentContainerClassName="mx-auto w-full max-w-3xl gap-4 px-4 pb-8 pt-5">
+      <ScrollView
+        className="flex-1 bg-dashboard-background"
+        contentContainerClassName="grow bg-dashboard-background mx-auto w-full max-w-3xl gap-4 px-4 pb-8 pt-5">
         <View className="flex-row items-center justify-between">
           <Pressable
             accessibilityLabel="Back"

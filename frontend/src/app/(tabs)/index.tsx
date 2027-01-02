@@ -124,7 +124,8 @@ export default function OverviewScreen() {
   return (
     <SafeAreaView className="flex-1 bg-dashboard-background" edges={['top', 'left', 'right']}>
       <ScrollView
-        contentContainerClassName="mx-auto w-full gap-6 px-5 pb-10 pt-8"
+        className="flex-1 bg-dashboard-background"
+        contentContainerClassName="grow bg-dashboard-background mx-auto w-full gap-6 px-5 pb-10 pt-8"
         contentContainerStyle={{ maxWidth: 1192 }}
         refreshControl={
           <RefreshControl refreshing={refreshing} tintColor={palette.primary} onRefresh={refresh} />

@@ -47,6 +47,17 @@ export default function RootLayout() {
   );
   const night = isHydrated && (mode === 'system' ? system : mode) === 'dark';
   const palette = night ? dark : light;
+  const navigationTheme = night ? DarkTheme : DefaultTheme;
+  useEffect(() => {
+    if (Platform.OS !== 'web') return;
+    // The browser can reveal the page canvas when scrolling past a list boundary.
+    const root = document.documentElement;
+    const previous = root.style.backgroundColor;
+    root.style.backgroundColor = palette.background;
+    return () => {
+      root.style.backgroundColor = previous;
+    };
+  }, [palette.background]);
   const colors = vars(
     Object.fromEntries(Object.entries(palette).map(([key, value]) => ['--' + key, value])),
   );
@@ -57,7 +68,11 @@ export default function RootLayout() {
   return (
     <AppearanceContext.Provider value={{ mode, setMode, palette }}>
       <View style={[{ flex: 1, backgroundColor: palette.background }, colors]}>
-        <ThemeProvider value={night ? DarkTheme : DefaultTheme}>
+        <ThemeProvider
+          value={{
+            ...navigationTheme,
+            colors: { ...navigationTheme.colors, background: palette.background },
+          }}>
           <StatusBar style={night ? 'light' : 'dark'} />
           <Stack
             screenOptions={{
