@@ -110,13 +110,8 @@ Start a local PostgreSQL container for backend debugging:
 docker compose -f docker-compose.yml -f docker-compose.local.yml up -d postgres
 ```
 
-Refresh the Compose stack on the Raspberry Pi host:
-
-```bash
-cd /opt/homedashboard
-docker compose pull
-docker compose up -d
-```
+The Raspberry Pi deploys new commits on `main` by itself. See the Raspberry Pi
+section in `README.md`.
 
 ## Verification
 

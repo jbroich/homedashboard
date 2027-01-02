@@ -2,13 +2,6 @@ services:
   postgres:
     ports:
       - "127.0.0.1:5432:5432"
-    healthcheck:
-      test:
-        - CMD-SHELL
-        - pg_isready -h 127.0.0.1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"
-      interval: 2s
-      timeout: 3s
-      retries: 30
 
   backend:
     image: homedashboard-backend:local
@@ -17,18 +10,13 @@ services:
       SPRING_SQL_INIT_DATA_LOCATIONS: file:/app/dev-seed.sql
     volumes:
       - ./dev/seed.sql:/app/dev-seed.sql:ro
-    depends_on:
-      postgres:
-        condition: service_healthy
 
   frontend:
     image: homedashboard-frontend:local
     build: ./frontend
-    healthcheck:
-      # The chart returns 200 even when the database has no recent readings.
-      test: ["CMD", "wget", "-Y", "off", "-q", "-O", "/dev/null", "http://127.0.0.1/api/measurements/livingroom/chart/day"]
-      start_period: 60s
-      start_interval: 3s
-      interval: 30s
-      timeout: 5s
-      retries: 3
+
+networks:
+  # Local development has no Zigbee stack.
+  mqtt:
+    external: false
+    name: homedashboard-dev_mqtt

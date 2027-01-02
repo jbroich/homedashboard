@@ -61,3 +61,6 @@ frontend/.env.*
 ### Operating systems ###
 .DS_Store
 Thumbs.db
+
+# Database backups and deployment state on the Raspberry Pi
+/backups/

@@ -1,3 +1,6 @@
+# A fixed name keeps the database volume the same wherever this file is stored.
+name: homedashboard
+
 services:
   postgres:
     image: postgres:15
@@ -7,10 +10,17 @@ services:
       POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}"
     volumes:
       - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - pg_isready -h 127.0.0.1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"
+      interval: 5s
+      timeout: 3s
+      retries: 10
     restart: unless-stopped
 
   backend:
-    image: ghcr.io/jbroich/homedashboard-backend:latest
+    image: ghcr.io/jbroich/homedashboard-backend:${IMAGE_TAG:?Set IMAGE_TAG in .env}
     environment:
       SPRING_DATASOURCE_URL: "jdbc:postgresql://postgres:5432/${POSTGRES_DB:?Set POSTGRES_DB in .env}"
       SPRING_DATASOURCE_USERNAME: "${POSTGRES_USER:?Set POSTGRES_USER in .env}"
@@ -21,22 +31,41 @@ services:
       MQTT_BROKER_URL: "${MQTT_BROKER_URL:?Set MQTT_BROKER_URL in .env}"
       MQTT_TOPIC: "${MQTT_TOPIC:?Set MQTT_TOPIC in .env}"
       MQTT_CLIENT_ID: "${MQTT_CLIENT_ID:?Set MQTT_CLIENT_ID in .env}"
+      JAVA_TOOL_OPTIONS: "-Djava.net.preferIPv4Stack=true"
     depends_on:
-      - postgres
+      postgres:
+        condition: service_healthy
     restart: unless-stopped
     ports:
       - "${SERVER_PORT:?Set SERVER_PORT in .env}:${SERVER_PORT:?Set SERVER_PORT in .env}"
+    networks:
+      - default
+      - mqtt
 
   frontend:
-    image: ghcr.io/jbroich/homedashboard-frontend:latest
+    image: ghcr.io/jbroich/homedashboard-frontend:${IMAGE_TAG:?Set IMAGE_TAG in .env}
     environment:
       BACKEND_PORT: "${SERVER_PORT:?Set SERVER_PORT in .env}"
       API_BASE_URL: "${FRONTEND_API_BASE_URL:-}"
     depends_on:
       - backend
+    healthcheck:
+      # Reaches PostgreSQL through Nginx and the backend, and returns 200 without readings.
+      test: ["CMD", "wget", "-Y", "off", "-q", "-O", "/dev/null", "http://127.0.0.1/api/measurements/livingroom/chart/day"]
+      start_period: 120s
+      start_interval: 3s
+      interval: 30s
+      timeout: 5s
+      retries: 3
     restart: unless-stopped
     ports:
-      - "${FRONTEND_PORT:-8080}:80"
+      - "${FRONTEND_PORT:-8082}:80"
 
 volumes:
   pgdata:
+
+networks:
+  # Created by the separate Zigbee stack, which runs the MQTT broker.
+  mqtt:
+    external: true
+    name: zigbee-stack_default
