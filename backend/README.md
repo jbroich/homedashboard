@@ -18,10 +18,13 @@ Its database session uses UTC so bucket assertions are independent of the host
 time zone. Other tests use mocks or the isolated H2 application context. MQTT
 is disabled in tests, so no broker is needed.
 
-For a quick run without the container-backed repository tests:
+`FlywayMigrationTest` starts the application with the runtime configuration and
+checks the migrations against an empty and a pre-Flyway PostgreSQL database.
+
+For a quick run without the container-backed tests:
 
 ```powershell
-.\mvnw.cmd "-Dtest=!MeasurementRepositoryTest" test
+.\mvnw.cmd "-Dtest=!MeasurementRepositoryTest,!FlywayMigrationTest" test
 ```
 
 Run the complete suite before merging. CI runs it on a Docker-capable runner

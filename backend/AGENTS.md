@@ -33,6 +33,19 @@ Rules:
 - If adding or renaming an environment variable, update the root `.env.example`
   and any affected docs.
 
+## Database Schema
+
+Flyway owns the schema; Hibernate only validates it (`ddl-auto=validate`).
+
+- Change the schema with a new `src/main/resources/db/migration/V<n>__<name>.sql`.
+  Never edit an applied migration.
+- `FlywayMigrationTest` checks the runtime configuration against an empty database
+  and one created before Flyway. Its legacy schema is a historical snapshot; do not
+  update it with the entity. Other tests use a schema created by Hibernate.
+- Databases created before Flyway have a CHECK constraint on `measurement.room`
+  that lists the original rooms. New databases do not. Adding a `Room` value needs a
+  migration that drops `measurement_room_check` if it exists.
+
 ## MQTT
 
 `MqttSubscriber` subscribes to `zigbee2mqtt/+` style topics and maps known
