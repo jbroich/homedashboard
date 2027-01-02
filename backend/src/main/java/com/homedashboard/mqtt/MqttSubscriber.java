@@ -8,6 +8,8 @@ import com.homedashboard.service.MeasurementService;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import org.eclipse.paho.client.mqttv3.*;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
@@ -20,6 +22,8 @@ import java.util.Optional;
 @Component
 @ConditionalOnProperty(name = "mqtt.enabled", havingValue = "true", matchIfMissing = true)
 public class MqttSubscriber {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(MqttSubscriber.class);
 
     private final MeasurementService measurementService;
     private final ObjectMapper objectMapper;
@@ -48,9 +52,17 @@ public class MqttSubscriber {
         options.setAutomaticReconnect(true);
         options.setCleanSession(true);
 
-        client.setCallback(new MqttCallback() {
+        client.setCallback(new MqttCallbackExtended() {
+            @Override
+            public void connectComplete(boolean reconnect, String serverUri) {
+                if (reconnect) {
+                    resubscribe();
+                }
+            }
+
             @Override
             public void connectionLost(Throwable cause) {
+                LOGGER.warn("MQTT connection lost, reconnecting", cause);
             }
 
             @Override
@@ -66,6 +78,16 @@ public class MqttSubscriber {
         client.connect(options);
         client.subscribe(topic);
         System.out.println("MQTT connected: " + brokerUrl + " subscribed to " + topic);
+    }
+
+    /** The broker forgets the subscription when the connection ends, because sessions are clean. */
+    private void resubscribe() {
+        try {
+            client.subscribe(topic);
+            LOGGER.info("MQTT reconnected and subscribed to {}", topic);
+        } catch (MqttException exception) {
+            LOGGER.error("MQTT reconnected but could not subscribe to {}", topic, exception);
+        }
     }
 
     private void handleMessage(String fullTopic, MqttMessage message) throws Exception {

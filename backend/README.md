@@ -15,13 +15,13 @@ the test run. The first run needs network access to download the image.
 `MeasurementRepositoryTest` exercises entity persistence, latest-measurement
 lookup, inclusive time-range filtering, and PostgreSQL hourly/daily aggregation.
 Its database session uses UTC so bucket assertions are independent of the host
-time zone. Other tests use mocks or the isolated H2 application context. MQTT
-is disabled in tests, so no broker is needed.
+time zone. `MqttSubscriberTest` uses a disposable Mosquitto container. Other
+tests use mocks or the isolated H2 application context with MQTT disabled.
 
-For a quick run without the container-backed repository tests:
+For a quick run without the container-backed tests:
 
 ```powershell
-.\mvnw.cmd "-Dtest=!MeasurementRepositoryTest" test
+.\mvnw.cmd "-Dtest=!MeasurementRepositoryTest,!MqttSubscriberTest" test
 ```
 
 Run the complete suite before merging. CI runs it on a Docker-capable runner
