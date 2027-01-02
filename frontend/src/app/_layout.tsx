@@ -5,12 +5,14 @@ import { vars } from 'nativewind';
 import { AppearanceContext, dark, light, Mode } from '@/lib/theme';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
-import { useState, useEffect } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { StatusBar } from 'expo-status-bar';
 
 SplashScreen.preventAutoHideAsync().catch(() => {
   // The splash screen may already be hidden during fast refresh.
 });
+
+const subscribeToNothing = () => () => {};
 
 export default function RootLayout() {
   const system = useColorScheme();
@@ -37,7 +39,13 @@ export default function RootLayout() {
       }
     }
   }
-  const night = (mode === 'system' ? system : mode) === 'dark';
+  // The exported HTML is light, so the first browser render must be light too.
+  const isHydrated = useSyncExternalStore(
+    subscribeToNothing,
+    () => true,
+    () => false,
+  );
+  const night = isHydrated && (mode === 'system' ? system : mode) === 'dark';
   const palette = night ? dark : light;
   const colors = vars(
     Object.fromEntries(Object.entries(palette).map(([key, value]) => ['--' + key, value])),
