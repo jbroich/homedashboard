@@ -42,7 +42,9 @@ main() {
     exit 0
   fi
 
-  echo "Backup: $(deploy/backup.sh)"
+  local backup_file
+  backup_file=$(deploy/backup.sh) || { echo "The backup failed. Nothing was deployed."; exit 1; }
+  echo "Backup: $backup_file"
   echo "Deploying $new_version"
   if switch_to_version "$new_version" "$new_version"; then
     remove_old_images "$new_version" "$previous_image_tag"
