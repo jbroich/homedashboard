@@ -1,5 +1,12 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { AlertTriangle, BatteryMedium, CheckCircle2, ChevronLeft, Clock3, RefreshCw } from 'lucide-react-native';
+import {
+  AlertTriangle,
+  BatteryMedium,
+  CheckCircle2,
+  ChevronLeft,
+  Clock3,
+  RefreshCw,
+} from 'lucide-react-native';
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -13,10 +20,12 @@ import { AppText } from '@/components/ui/text';
 import { ChartDataResponse, fetchChartData, fetchLatestMeasurement, Measurement } from '@/lib/api';
 import { formatDateTime, startOfMonth, toEndOfDayOffsetDateTime } from '@/lib/dates';
 import { getMeasurementHealth, MeasurementHealth } from '@/lib/status';
-import { isRoomId, palette, roomById } from '@/lib/theme';
+import { isRoomId, useAppearance, roomById } from '@/lib/theme';
 import { formatMetric } from '@/lib/utils';
 
 export default function RoomDetailScreen() {
+  const { palette } = useAppearance();
+  const [calendar, setCalendar] = useState(false);
   const router = useRouter();
   const params = useLocalSearchParams<{ room?: string }>();
   const roomParam = Array.isArray(params.room) ? params.room[0] : params.room;
@@ -123,19 +132,19 @@ export default function RoomDetailScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-dashboard-background" edges={['top', 'left', 'right']}>
-      <ScrollView contentContainerClassName="gap-4 px-4 pb-8 pt-3">
+      <ScrollView contentContainerClassName="mx-auto w-full max-w-3xl gap-4 px-4 pb-8 pt-5">
         <View className="flex-row items-center justify-between">
           <Pressable
             accessibilityLabel="Back"
             accessibilityRole="button"
             className="h-11 w-11 items-center justify-center rounded-card bg-dashboard-surface"
-            onPress={() => router.back()}>
+            onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}>
             <ChevronLeft color={palette.text} size={22} />
           </Pressable>
           <Button
             accessibilityLabel="Refresh room"
             className="h-11 w-11 px-0"
-            icon={<RefreshCw color="#FFFFFF" size={18} />}
+            icon={<RefreshCw color={palette.surface} size={18} />}
             label=""
             onPress={refresh}
           />
@@ -168,7 +177,7 @@ export default function RoomDetailScreen() {
               <AppText variant="label">Temp</AppText>
               <AppText variant="metric">
                 {formatMetric(latest?.temperature)}
-                <AppText className="text-xl text-dashboard-muted"> C</AppText>
+                <AppText className="text-xl text-dashboard-muted"> °C</AppText>
               </AppText>
             </View>
             <View className="flex-1 rounded-card bg-dashboard-soft p-3">
@@ -183,24 +192,27 @@ export default function RoomDetailScreen() {
 
         <RangeControl value={range} onChange={setRange} />
 
-        <CalendarPicker
-          selectedDate={selectedDate}
-          visibleMonth={visibleMonth}
-          onSelectDate={(date) => {
-            setSelectedDate(date);
-            setVisibleMonth(startOfMonth(date));
-          }}
-          onVisibleMonthChange={setVisibleMonth}
+        <Button
+          variant="secondary"
+          label={`Ending ${selectedDate.toLocaleDateString()}  ·  ${calendar ? 'Close' : 'Change date'}`}
+          onPress={() => setCalendar(!calendar)}
         />
-
-        <View className="gap-1">
-          <AppText variant="label">Range end</AppText>
-          <AppText className="font-mono text-sm text-dashboard-muted">{to}</AppText>
-        </View>
+        {calendar && (
+          <CalendarPicker
+            selectedDate={selectedDate}
+            visibleMonth={visibleMonth}
+            onSelectDate={(date) => {
+              setSelectedDate(date);
+              setCalendar(false);
+              setVisibleMonth(startOfMonth(date));
+            }}
+            onVisibleMonthChange={setVisibleMonth}
+          />
+        )}
 
         {error ? (
           <Card>
-            <AppText className="text-center text-red-700" variant="caption">
+            <AppText className="text-center text-dashboard-danger" variant="caption">
               {error}
             </AppText>
           </Card>
@@ -216,7 +228,7 @@ export default function RoomDetailScreen() {
               color={palette.temperature}
               points={chart?.points ?? []}
               title="Temperature"
-              unit="C"
+              unit="°C"
               valueKey="temperature"
             />
             <MetricLineChart
@@ -234,19 +246,21 @@ export default function RoomDetailScreen() {
 }
 
 function HealthBanner({ health }: { health: MeasurementHealth }) {
+  const { palette } = useAppearance();
+  const color = health.tone === 'good' ? palette.primary : palette[health.tone];
   const Icon =
     health.tone === 'good' ? CheckCircle2 : health.tone === 'muted' ? Clock3 : AlertTriangle;
 
   return (
     <View
       className="flex-row items-start gap-2 rounded-card px-3 py-2"
-      style={{ backgroundColor: health.backgroundColor }}>
-      <Icon color={health.color} size={18} strokeWidth={2.4} />
+      style={{ backgroundColor: color + '15' }}>
+      <Icon color={color} size={18} strokeWidth={2.4} />
       <View className="min-w-0 flex-1">
-        <AppText className="text-sm font-semibold" style={{ color: health.color }}>
+        <AppText className="text-sm font-semibold" style={{ color: color }}>
           {health.label}
         </AppText>
-        <AppText className="text-xs" style={{ color: health.color }} variant="caption">
+        <AppText className="text-xs" style={{ color: color }} variant="caption">
           {health.detail}
         </AppText>
       </View>

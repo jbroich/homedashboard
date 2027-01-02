@@ -16,12 +16,6 @@ const monthFormatter = new Intl.DateTimeFormat(undefined, {
   year: 'numeric',
 });
 
-const tickFormatter = new Intl.DateTimeFormat(undefined, {
-  month: 'short',
-  day: 'numeric',
-  hour: '2-digit',
-});
-
 const pad = (value: number) => String(value).padStart(2, '0');
 
 export function formatDayLabel(date: Date) {
@@ -41,13 +35,14 @@ export function formatDateTime(value: string | null | undefined) {
   return dateTimeFormatter.format(date);
 }
 
-export function formatTick(value: string) {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) {
-    return '';
-  }
+export function formatTick(time: number) {
+  const date = new Date(time);
+  return `${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
 
-  return tickFormatter.format(date);
+export function formatTickDate(time: number) {
+  const date = new Date(time);
+  return `${pad(date.getDate())}.${pad(date.getMonth() + 1)}.`;
 }
 
 export function formatMonthTitle(date: Date) {
@@ -75,8 +70,10 @@ export function isSameDay(a: Date, b: Date) {
 }
 
 export function isAfterDay(a: Date, b: Date) {
-  return new Date(a.getFullYear(), a.getMonth(), a.getDate()).getTime() >
-    new Date(b.getFullYear(), b.getMonth(), b.getDate()).getTime();
+  return (
+    new Date(a.getFullYear(), a.getMonth(), a.getDate()).getTime() >
+    new Date(b.getFullYear(), b.getMonth(), b.getDate()).getTime()
+  );
 }
 
 export function toEndOfDayOffsetDateTime(date: Date) {

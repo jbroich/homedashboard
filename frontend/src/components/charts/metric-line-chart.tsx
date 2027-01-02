@@ -1,10 +1,12 @@
+import { useAppearance } from '@/lib/theme';
 import { useMemo, useState } from 'react';
-import { LayoutChangeEvent, ScrollView, View } from 'react-native';
+import { LayoutChangeEvent, Pressable, View } from 'react-native';
 import Svg, { Circle, G, Line, Path, Text as SvgText } from 'react-native-svg';
 
 import { AppText } from '@/components/ui/text';
 import { ChartPoint } from '@/lib/api';
-import { formatTick } from '@/lib/dates';
+import { timeSeries, timeTicks } from '@/lib/time-series';
+import { formatTick, formatTickDate } from '@/lib/dates';
 import { getMetricStats } from '@/lib/status';
 import { formatMetric } from '@/lib/utils';
 
@@ -16,39 +18,23 @@ type MetricLineChartProps = {
   valueKey: 'temperature' | 'humidity';
 };
 
-const chartHeight = 170;
+const chartHeight = 188;
 const chartPadding = {
   top: 18,
-  right: 18,
-  bottom: 34,
+  right: 22,
+  bottom: 52,
   left: 42,
 };
 
-export function MetricLineChart({
-  color,
-  points,
-  title,
-  unit,
-  valueKey,
-}: MetricLineChartProps) {
+export function MetricLineChart({ color, points, title, unit, valueKey }: MetricLineChartProps) {
+  const { palette } = useAppearance();
+  const [selected, select] = useState<ChartPoint | null>(null);
   const [viewportWidth, setViewportWidth] = useState(0);
 
-  const values = useMemo(
-    () =>
-      points
-        .map((point) => ({
-          timestamp: point.timestamp,
-          value: point[valueKey],
-        }))
-        .filter((point): point is { timestamp: string; value: number } =>
-          typeof point.value === 'number' && Number.isFinite(point.value),
-        ),
-    [points, valueKey],
-  );
-
+  const values = useMemo(() => timeSeries(points, valueKey), [points, valueKey]);
   const latest = values.at(-1)?.value;
   const stats = getMetricStats(points, valueKey);
-  const chartWidth = Math.max(viewportWidth || 320, values.length * 30, 320);
+  const chartWidth = viewportWidth || 320;
   const plotWidth = chartWidth - chartPadding.left - chartPadding.right;
   const plotHeight = chartHeight - chartPadding.top - chartPadding.bottom;
   const minValue = values.length ? Math.min(...values.map((point) => point.value)) : 0;
@@ -58,12 +44,12 @@ export function MetricLineChart({
   const paddedMax = maxValue + range * 0.12;
   const paddedRange = paddedMax - paddedMin || 1;
 
-  const coordinates = values.map((point, index) => {
-    const x =
-      chartPadding.left +
-      (values.length === 1 ? plotWidth / 2 : (index / (values.length - 1)) * plotWidth);
-    const y =
-      chartPadding.top + ((paddedMax - point.value) / paddedRange) * plotHeight;
+  const ticks = values.length
+    ? timeTicks(values[0].time, values[values.length - 1].time, plotWidth)
+    : [];
+  const coordinates = values.map((point) => {
+    const x = chartPadding.left + point.position * plotWidth;
+    const y = chartPadding.top + ((paddedMax - point.value) / paddedRange) * plotHeight;
 
     return { ...point, x, y };
   });
@@ -88,17 +74,35 @@ export function MetricLineChart({
         </View>
         {stats ? (
           <View className="items-end">
-            <AppText variant="caption">Avg {formatMetric(stats.average)} {unit}</AppText>
-            <AppText variant="caption">High {formatMetric(stats.high)} {unit}</AppText>
-            <AppText variant="caption">Low {formatMetric(stats.low)} {unit}</AppText>
+            <AppText variant="caption">
+              Avg {formatMetric(stats.average)} {unit}
+            </AppText>
+            <AppText variant="caption">
+              High {formatMetric(stats.high)} {unit}
+            </AppText>
+            <AppText variant="caption">
+              Low {formatMetric(stats.low)} {unit}
+            </AppText>
           </View>
         ) : null}
       </View>
 
       {values.length ? (
         <View onLayout={onLayout}>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-            <Svg height={chartHeight} width={chartWidth}>
+          <Pressable
+            accessibilityLabel="Inspect chart"
+            onPress={(event) => {
+              const native = event.nativeEvent;
+              const x =
+                'offsetX' in native && typeof native.offsetX === 'number'
+                  ? native.offsetX
+                  : native.locationX;
+              const nearest = coordinates.reduce((best, current) =>
+                Math.abs(current.x - x) < Math.abs(best.x - x) ? current : best,
+              );
+              select(nearest.point);
+            }}>
+            <Svg pointerEvents="none" height={chartHeight} width={chartWidth}>
               {[0, 0.5, 1].map((ratio) => {
                 const y = chartPadding.top + ratio * plotHeight;
                 const value = paddedMax - ratio * paddedRange;
@@ -106,7 +110,7 @@ export function MetricLineChart({
                 return (
                   <G key={ratio}>
                     <Line
-                      stroke="#E5E7EB"
+                      stroke={palette.border}
                       strokeDasharray="4 6"
                       strokeWidth={1}
                       x1={chartPadding.left}
@@ -115,7 +119,7 @@ export function MetricLineChart({
                       y2={y}
                     />
                     <SvgText
-                      fill="#667085"
+                      fill={palette.muted}
                       fontSize={11}
                       textAnchor="end"
                       x={chartPadding.left - 8}
@@ -126,47 +130,68 @@ export function MetricLineChart({
                 );
               })}
 
-              <Path d={path} fill="none" stroke={color} strokeLinecap="round" strokeWidth={3} />
-
-              {coordinates.map((point, index) => {
-                const isMajorPoint =
-                  index === 0 || index === coordinates.length - 1 || values.length <= 12;
-
+              {ticks.map(({ time, position }) => {
+                const x = chartPadding.left + position * plotWidth;
                 return (
-                  <Circle
-                    cx={point.x}
-                    cy={point.y}
-                    fill={isMajorPoint ? color : '#FFFFFF'}
-                    key={`${point.timestamp}-${index}`}
-                    r={isMajorPoint ? 3.5 : 2}
-                    stroke={color}
-                    strokeWidth={2}
-                  />
+                  <G key={time}>
+                    <Line
+                      x1={x}
+                      x2={x}
+                      y1={chartPadding.top}
+                      y2={chartHeight - chartPadding.bottom + 5}
+                      stroke={palette.border}
+                      strokeDasharray="3 5"
+                    />
+                    <SvgText
+                      x={x}
+                      y={chartHeight - 27}
+                      textAnchor="middle"
+                      fill={palette.text}
+                      fontSize={12}>
+                      {formatTick(time)}
+                    </SvgText>
+                    <SvgText
+                      x={x}
+                      y={chartHeight - 10}
+                      textAnchor="middle"
+                      fill={palette.muted}
+                      fontSize={11}>
+                      {formatTickDate(time)}
+                    </SvgText>
+                  </G>
                 );
               })}
+              <Path
+                d={path}
+                fill="none"
+                stroke={color}
+                strokeLinejoin="round"
+                strokeLinecap="round"
+                strokeWidth={3}
+              />
 
-              {coordinates.at(0) ? (
-                <SvgText
-                  fill="#667085"
-                  fontSize={11}
-                  textAnchor="start"
-                  x={chartPadding.left}
-                  y={chartHeight - 8}>
-                  {formatTick(coordinates[0].timestamp)}
-                </SvgText>
-              ) : null}
-              {coordinates.at(-1) ? (
-                <SvgText
-                  fill="#667085"
-                  fontSize={11}
-                  textAnchor="end"
-                  x={chartWidth - chartPadding.right}
-                  y={chartHeight - 8}>
-                  {formatTick(coordinates[coordinates.length - 1].timestamp)}
-                </SvgText>
-              ) : null}
+              {coordinates.map((point, index) =>
+                index === coordinates.length - 1 || point.point === selected ? (
+                  <Circle
+                    key={index}
+                    cx={point.x}
+                    cy={point.y}
+                    r={5}
+                    fill={color}
+                    stroke={palette.surface}
+                    strokeWidth={2}
+                  />
+                ) : null,
+              )}
             </Svg>
-          </ScrollView>
+          </Pressable>
+          {selected && points.includes(selected) && (
+            <AppText variant="caption">
+              {new Date(selected.timestamp).toLocaleDateString()} ·{' '}
+              {formatTick(Date.parse(selected.timestamp))} · {formatMetric(selected[valueKey])}{' '}
+              {unit}
+            </AppText>
+          )}
         </View>
       ) : (
         <View className="h-36 items-center justify-center rounded-card bg-dashboard-soft px-4">

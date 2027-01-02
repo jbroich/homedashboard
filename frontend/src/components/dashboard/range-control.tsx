@@ -27,13 +27,13 @@ export function RangeControl({ onChange, value }: RangeControlProps) {
             accessibilityRole="button"
             accessibilityState={{ selected }}
             className={cn(
-              'h-10 flex-1 items-center justify-center rounded-md',
+              'h-10 flex-1 items-center justify-center rounded-full',
               selected && 'bg-dashboard-primary',
             )}
             key={range.value}
             onPress={() => onChange(range.value)}>
             <AppText
-              className={selected ? 'text-white' : 'text-dashboard-muted'}
+              className={selected ? 'text-dashboard-surface' : 'text-dashboard-muted'}
               variant="caption">
               {range.label}
             </AppText>
