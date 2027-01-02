@@ -14,6 +14,7 @@ services:
     image: homedashboard-backend:local
     build: ./backend
     environment:
+      SPRING_SQL_INIT_MODE: always
       SPRING_SQL_INIT_DATA_LOCATIONS: file:/app/dev-seed.sql
     volumes:
       - ./dev/seed.sql:/app/dev-seed.sql:ro

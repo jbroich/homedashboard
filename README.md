@@ -89,6 +89,18 @@ Stop the containers with `down` to retain local data.
 docker compose --env-file dev/.env.example -f docker-compose.yml -f docker-compose.local.yml -p homedashboard-dev down
 ```
 
+## Database Migrations
+
+Flyway applies the SQL files in `backend/src/main/resources/db/migration/` when
+the backend starts. Hibernate then checks that the entities match the tables,
+and the backend refuses to start if they do not.
+
+To change the schema, add the next numbered file, for example
+`V2__add_measurement_source.sql`, together with the entity change, then run the
+backend tests. Never edit, rename, or delete a migration that has been applied
+anywhere: Flyway stores its checksum and stops the next start. Correct a mistake
+with a new migration.
+
 ## API
 
 Current measurement endpoints:
@@ -128,9 +140,30 @@ The Raspberry Pi runs PostgreSQL, the backend image, and the frontend image via
 To refresh the running stack:
 
 ```bash
-cd /opt/homedashboard
+cd ~/homedashboard
 docker compose pull
 docker compose up -d
 ```
 
 Set real production values in `.env`. Do not commit that file.
+
+### First start with Flyway
+
+The first backend version with Flyway takes over the existing database: it keeps
+the measurements, creates `flyway_schema_history`, and adds a missing index.
+Before pulling that version, make a backup and prove that it can be restored. Run
+these commands one at a time.
+
+```bash
+cd ~/homedashboard
+docker compose exec -T postgres pg_dump -U <POSTGRES_USER> -d <POSTGRES_DB> -Fc > <BACKUP_FILE>
+docker compose exec postgres createdb -U <POSTGRES_USER> restore_test
+docker compose exec -T postgres pg_restore -U <POSTGRES_USER> -d restore_test --exit-on-error < <BACKUP_FILE>
+docker compose exec postgres psql -U <POSTGRES_USER> -d restore_test -c "SELECT count(*), max(ts) FROM measurement"
+docker compose exec postgres dropdb -U <POSTGRES_USER> restore_test
+```
+
+Compare the count and latest timestamp with the live database, and keep a copy of
+the backup on another machine. After the update, `docker compose logs backend`
+must show `Started HomedashboardApplication`. A `Schema-validation` error means
+that the existing table differs from the entity; the measurements are still there.
