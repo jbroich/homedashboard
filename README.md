@@ -26,6 +26,7 @@ sensors / Zigbee2MQTT -> MQTT -> Spring Boot -> PostgreSQL -> REST API
 
 - `docker-compose.yml` - Raspberry Pi runtime stack.
 - `docker-compose.local.yml` and `dev/` - local builds, configuration, and sample data.
+- `deploy/` - deployment, backup, and restore scripts for the Raspberry Pi.
 - `.env.example` - template for Raspberry Pi stack configuration.
 - `backend/` - Spring Boot application, tests, backend image definition.
 - `frontend/` - Expo application, static web export, frontend image definition.
@@ -41,6 +42,7 @@ variables, not in Git.
 
 Important runtime variables:
 
+- `IMAGE_TAG`
 - `POSTGRES_DB`
 - `POSTGRES_USER`
 - `POSTGRES_PASSWORD`
@@ -122,15 +124,57 @@ about 8.6 g/m³ and a dew point of 9.3 °C.
 
 ## Raspberry Pi
 
-The Raspberry Pi runs PostgreSQL, the backend image, and the frontend image via
-`docker-compose.yml`.
+The Raspberry Pi runs PostgreSQL, the backend, and the frontend from
+`docker-compose.yml`. Zigbee2MQTT and the MQTT broker run in a separate Compose
+project that must be started first, because the backend joins its network
+`zigbee-stack_default`. Deployments never touch that project.
 
-To refresh the running stack:
+### Automatic deployment
+
+A systemd timer runs `deploy/deploy.sh` every five minutes. When `main` has a new
+commit and both of its images are published, the script does the following.
+
+1. Write a local database backup to `backups/`. It keeps the newest five.
+2. Check out the commit, set `IMAGE_TAG` in `.env` to it, and start the containers.
+3. Wait until the dashboard can read from the database.
+4. If that fails, return to the previous version. The failed commit is not tried
+   again, and the next commit on `main` is deployed as usual.
+
+Returning to the previous version does not undo database changes. Use a restore
+for that.
+
+### Setup
+
+The checkout must be in `/opt/homedashboard` and belong to a user who may run
+Docker. Docker Engine 25+ is required. Replace `<user>` with that user.
 
 ```bash
+sudo install -d -o <user> -g <user> /opt/homedashboard
+git clone https://github.com/jbroich/homedashboard.git /opt/homedashboard
 cd /opt/homedashboard
-docker compose pull
-docker compose up -d
 ```
 
-Set real production values in `.env`. Do not commit that file.
+Create `.env` from `.env.example`, or copy the existing one and add
+`IMAGE_TAG=latest`. Keep the existing database name, user, and password. Run the
+first deployment by hand, then enable the timer.
+
+```bash
+deploy/deploy.sh
+sudo cp deploy/homedashboard-deploy@.* /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now homedashboard-deploy@<user>.timer
+```
+
+### Operation
+
+| Task | Command |
+| --- | --- |
+| Show deployments | `journalctl -u homedashboard-deploy@<user>` |
+| Deploy now | `sudo systemctl start homedashboard-deploy@<user>` |
+| Pause deployments | `sudo systemctl disable --now homedashboard-deploy@<user>.timer` |
+| Try a failed commit again | `rm backups/failed-version` |
+| Create a backup | `deploy/backup.sh` |
+| Restore a backup | `deploy/restore.sh backups/<file>.dump` |
+
+A restore discards measurements taken after the backup. The replaced database
+stays available as `<POSTGRES_DB>_before_restore` until the next restore.
