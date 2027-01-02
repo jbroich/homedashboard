@@ -124,7 +124,7 @@ docker compose -f docker-compose.yml -f docker-compose.local.yml up -d postgres
 Refresh the Compose stack on the Raspberry Pi host:
 
 ```bash
-cd ~/homedashboard
+cd /opt/homedashboard
 docker compose pull
 docker compose up -d
 ```
